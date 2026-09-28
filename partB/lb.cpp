@@ -115,15 +115,17 @@ static void relay(int cfd) {
         return;
     }
     Backend* b = g_backends[idx];
+    // Reserve the in-flight slot BEFORE connecting so a burst of concurrent
+    // dispatches sees this one and does not all pile onto the same backend.
+    b->inflight.fetch_add(1);
     int bfd = net::connect_to(b->ip, b->port);
     if (bfd < 0) {
+        b->inflight.fetch_sub(1);
         // No response byte has been forwarded yet (B6).
         net::send_all(cfd, "ERR backend unavailable\n");
         ::close(cfd);
         return;
     }
-
-    b->inflight.fetch_add(1);
     b->forwarded.fetch_add(1);
 
     bool any_response = false;   // has the LB forwarded any backend byte? (B6)
@@ -143,7 +145,7 @@ static void relay(int cfd) {
         if (pr == 0) { break; }            // idle timeout: abandon the exchange.
 
         // Client -> backend.
-        if (ci >= 0 && (pfds[ci].revents & (POLLIN | POLLHUP))) {
+        if (ci >= 0 && (pfds[ci].revents & (POLLIN | POLLHUP | POLLERR))) {
             ssize_t r = ::recv(cfd, buf, sizeof(buf), 0);
             if (r > 0) {
                 if (!net::send_all(bfd, buf, static_cast<size_t>(r))) {
@@ -157,13 +159,17 @@ static void relay(int cfd) {
             }
         }
         // Backend -> client.
-        if (pfds[bi].revents & (POLLIN | POLLHUP)) {
+        if (pfds[bi].revents & (POLLIN | POLLHUP | POLLERR)) {
             ssize_t r = ::recv(bfd, buf, sizeof(buf), 0);
             if (r > 0) {
                 any_response = true;
                 if (!net::send_all(cfd, buf, static_cast<size_t>(r))) break;
             } else if (r == 0) {
-                break;                      // backend closed: normal end if any_response.
+                // Clean EOF: a normal end if we already forwarded a response;
+                // otherwise the backend closed without answering — a failure, so
+                // the client must get ERR, not a silent close (B6).
+                backend_failed = !any_response;
+                break;
             } else if (errno != EINTR) {
                 backend_failed = !any_response;
                 break;
@@ -197,15 +203,17 @@ static void log_probe(int idx, bool ok, double rtt_ms, int depth) {
 
 static void probe_once(int idx) {
     Backend* b = g_backends[idx];
-    uint64_t t0 = epoch_ms();
+    // RTT is a duration, so measure it with the monotonic clock (a wall-clock
+    // step from NTP would corrupt it); the log timestamp stays wall-clock.
+    auto t0 = std::chrono::steady_clock::now();
     bool ok = false;
     int depth = -1;
 
     int fd = net::connect_to(b->ip, b->port);
     if (fd >= 0) {
-        // A complete reply must arrive within one health interval (B7).
-        int secs = std::max(1, g_health_interval_ms / 1000);
-        net::set_recv_timeout(fd, secs);
+        // A complete reply must arrive within one health interval (B7); use a
+        // millisecond timeout so sub-second intervals work.
+        net::set_recv_timeout_ms(fd, std::max(1, g_health_interval_ms));
         if (net::send_all(fd, "HEALTH\n")) {
             std::string line, leftover;
             if (net::read_line(fd, line, leftover) && line.rfind("OK", 0) == 0) {
@@ -215,7 +223,8 @@ static void probe_once(int idx) {
         }
         ::close(fd);
     }
-    double rtt_ms = static_cast<double>(epoch_ms() - t0);
+    double rtt_ms = std::chrono::duration<double, std::milli>(
+                        std::chrono::steady_clock::now() - t0).count();
 
     b->healthy.store(ok);
     if (ok) b->last_depth.store(depth);
@@ -223,11 +232,13 @@ static void probe_once(int idx) {
 }
 
 static void health_loop(int idx) {
+    // main() runs one probe round synchronously before accepting, so here we
+    // sleep first and probe after — giving a steady once-per-interval cadence.
     while (!g_stop.load()) {
-        probe_once(idx);
-        // Sleep the interval, but wake promptly on shutdown.
         for (int slept = 0; slept < g_health_interval_ms && !g_stop.load(); slept += 50)
             std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        if (g_stop.load()) break;
+        probe_once(idx);
     }
 }
 
@@ -338,6 +349,11 @@ int main(int argc, char** argv) {
               << " backends=" << g_backends.size()
               << " health_interval=" << g_health_interval_ms << "ms"
               << " workers=" << nworkers << "\n";
+
+    // One synchronous probe round before accepting, so a client connecting
+    // immediately does not race an all-unhealthy roster and get a spurious ERR.
+    for (size_t i = 0; i < g_backends.size(); i++)
+        probe_once(static_cast<int>(i));
 
     std::vector<std::thread> health, workers;
     for (size_t i = 0; i < g_backends.size(); i++)

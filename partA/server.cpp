@@ -35,6 +35,7 @@
 #include <condition_variable>
 #include <csignal>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <ctime>
 #include <deque>
@@ -95,7 +96,9 @@ struct Request {
     std::shared_ptr<std::string> content;  // whole file in memory.
     bool header_sent = false;              // "OK <size>\n" emitted once.
     // PUT state.
-    std::shared_ptr<std::ofstream> out;    // destination file.
+    std::shared_ptr<std::ofstream> out;    // destination (a temp file).
+    std::string tmp_path;                  // written to during the transfer.
+    std::string final_path;                // renamed to on completion (atomic).
 
     size_t offset = 0;            // bytes of the payload transferred so far.
     size_t deficit = 0;           // drr deficit counter (bytes).
@@ -315,6 +318,12 @@ static RoundResult serve_put_round(const ReqPtr& r) {
     if (r->offset >= r->declared_bytes) {
         r->out->flush();
         r->out->close();
+        // Atomically publish the completed body (same directory => same fs).
+        if (std::rename(r->tmp_path.c_str(), r->final_path.c_str()) != 0) {
+            ::unlink(r->tmp_path.c_str());
+            net::send_all(r->fd, "ERR could not store file\n");
+            return RoundResult::FAILED;
+        }
         if (!net::send_all(r->fd, "OK 0\n")) return RoundResult::FAILED;
         return RoundResult::DONE;
     }
@@ -344,6 +353,8 @@ static void worker_loop() {
             g_sched->push(r);             // requeue, state retained (A17).
         } else {                          // FAILED
             ::close(r->fd);               // drop; not a completed request.
+            if (r->op == Op::PUT && !r->tmp_path.empty())
+                ::unlink(r->tmp_path.c_str());   // no half-file left behind.
         }
     }
 }
@@ -415,19 +426,28 @@ static void handle_admission(int cfd) {
         } catch (...) {
             send_err(cfd, "non-numeric byte count"); ::close(cfd); return;
         }
-        std::string path = g_opts.file_dir + "/" + name;
-        auto out = std::make_shared<std::ofstream>(path, std::ios::binary | std::ios::trunc);
+        // Write the body to a unique temp file in the same directory and rename
+        // it onto the final name only on completion (A9: still written to disk).
+        // This keeps a concurrent GET of the same name from ever seeing a
+        // half-written or truncated file, and keeps two same-name PUTs from
+        // interleaving into one file.
+        uint64_t rid = g_next_id.fetch_add(1);
+        std::string final_path = g_opts.file_dir + "/" + name;
+        std::string tmp_path = g_opts.file_dir + "/." + name + ".tmp." + std::to_string(rid);
+        auto out = std::make_shared<std::ofstream>(tmp_path, std::ios::binary | std::ios::trunc);
         if (!out->good()) { send_err(cfd, "cannot open destination"); ::close(cfd); return; }
 
         // Go-ahead so the client streams the body (server acknowledges).
-        if (!net::send_all(cfd, "OK 0\n")) { ::close(cfd); return; }
+        if (!net::send_all(cfd, "OK 0\n")) { ::close(cfd); ::unlink(tmp_path.c_str()); return; }
 
         auto r = std::make_shared<Request>();
-        r->id = g_next_id.fetch_add(1);
+        r->id = rid;
         r->op = Op::PUT;
         r->filename = name;
         r->declared_bytes = nbytes;
         r->out = out;
+        r->tmp_path = tmp_path;
+        r->final_path = final_path;
         r->fd = cfd;
         r->leftover = leftover;
         r->arrival_ns = now_ns();
@@ -536,13 +556,17 @@ int main(int argc, char** argv) {
             }
             g_opts.policy_set = true;
         } else if (a == "--quantum") {
-            g_opts.quantum = std::stoul(need("--quantum"));
+            std::string v = need("--quantum");
+            try { g_opts.quantum = std::stoul(v); }
+            catch (...) { std::cerr << "error: --quantum must be a number\n"; return 2; }
             g_opts.quantum_set = true;
         } else if (a == "--file") {
             g_opts.file_dir = need("--file");
             g_opts.file_set = true;
         } else if (a == "--p") {
-            g_opts.p = std::stoi(need("--p"));
+            std::string v = need("--p");
+            try { g_opts.p = std::stoi(v); }
+            catch (...) { std::cerr << "error: --p must be a number\n"; return 2; }
             if (g_opts.p < 1) { std::cerr << "error: --p must be >= 1\n"; return 2; }
         } else if (a == "--config") {
             g_opts.config_path = need("--config");

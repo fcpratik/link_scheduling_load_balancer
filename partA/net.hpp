@@ -99,6 +99,14 @@ inline void set_recv_timeout(int fd, int seconds) {
     ::setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
 }
 
+// Millisecond-granularity receive timeout (so sub-second health intervals work).
+inline void set_recv_timeout_ms(int fd, int ms) {
+    struct timeval tv;
+    tv.tv_sec = ms / 1000;
+    tv.tv_usec = (ms % 1000) * 1000;
+    ::setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+}
+
 // Connect to ip:port, returning the fd or -1 on failure.
 inline int connect_to(const std::string& ip, int port) {
     int fd = ::socket(AF_INET, SOCK_STREAM, 0);

@@ -3,50 +3,50 @@
     "least-depth": {
       "0": {
         "port": 9001,
-        "count": 2839,
-        "frac": 14.1801
+        "count": 3335,
+        "frac": 16.6575
       },
       "1": {
         "port": 9002,
-        "count": 7170,
-        "frac": 35.8124
+        "count": 10007,
+        "frac": 49.9825
       },
       "2": {
         "port": 9003,
-        "count": 7170,
-        "frac": 35.8124
+        "count": 3329,
+        "frac": 16.6275
       },
       "3": {
         "port": 9004,
-        "count": 2842,
-        "frac": 14.1951
+        "count": 3350,
+        "frac": 16.7324
       },
-      "spread_pp": 21.63,
-      "slow_backend_pct": 14.1801
+      "spread_pp": 33.36,
+      "slow_backend_pct": 16.6575
     },
     "least-inflight": {
       "0": {
         "port": 9001,
-        "count": 4348,
-        "frac": 21.7172
+        "count": 4331,
+        "frac": 21.6323
       },
       "1": {
         "port": 9002,
-        "count": 5236,
-        "frac": 26.1525
+        "count": 5056,
+        "frac": 25.2535
       },
       "2": {
         "port": 9003,
-        "count": 5285,
-        "frac": 26.3973
+        "count": 5204,
+        "frac": 25.9927
       },
       "3": {
         "port": 9004,
-        "count": 5152,
-        "frac": 25.733
+        "count": 5430,
+        "frac": 27.1215
       },
-      "spread_pp": 4.68,
-      "slow_backend_pct": 21.7172
+      "spread_pp": 5.49,
+      "slow_backend_pct": 21.6323
     },
     "round-robin": {
       "0": {
@@ -76,24 +76,24 @@
   "health": {
     "least-depth": {
       "avg_queue_depth": {
-        "1": 0.0,
         "0": 0.33,
-        "3": 0.33,
-        "2": 0.0
+        "1": 0.0,
+        "2": 0.33,
+        "3": 0.33
       }
     },
     "least-inflight": {
       "avg_queue_depth": {
+        "0": 1.0,
         "1": 0.0,
-        "0": 0.33,
-        "2": 0.67,
+        "2": 0.33,
         "3": 0.0
       }
     },
     "round-robin": {
       "avg_queue_depth": {
         "0": 0.0,
-        "1": 1.0,
+        "1": 0.0,
         "2": 0.0,
         "3": 0.0
       }

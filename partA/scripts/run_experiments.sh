@@ -87,4 +87,6 @@ fi
 
 # Server storage dirs are scratch, not deliverables.
 rm -rf store_*
-echo "== done. See plots/, results/, and report/report.pdf =="
+# A9.4: also place the plots in the top-level directory.
+cp plots/*.png . 2>/dev/null || true
+echo "== done. See plots/ (and top-level *.png), results/, report/report.pdf =="

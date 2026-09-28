@@ -13,6 +13,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <atomic>
 #include <cstdint>
 #include <fstream>
@@ -80,6 +81,8 @@ static bool do_get(const std::string& ip, int port, const std::string& name,
     if (!save_path.empty()) {
         std::ofstream o(save_path, std::ios::binary | std::ios::trunc);
         o.write(body.data(), static_cast<std::streamsize>(body.size()));
+        o.flush();
+        if (!o.good()) { if (err) *err = "cannot write local file"; return false; }
     }
     return true;
 }
@@ -98,6 +101,7 @@ static std::vector<std::string> list_files(const std::string& dir) {
             names.push_back(n);
     }
     closedir(d);
+    std::sort(names.begin(), names.end());   // deterministic seed/iteration order.
     return names;
 }
 
@@ -189,7 +193,8 @@ int main(int argc, char** argv) {
             config_path = argv[++i];
         } else if (a == "--requests") {
             if (i + 1 >= argc) { std::cerr << "error: --requests needs an argument\n"; return 2; }
-            requests = std::stol(argv[++i]);
+            try { requests = std::stol(argv[++i]); }
+            catch (...) { std::cerr << "error: --requests must be a number\n"; return 2; }
             requests_set = true;
         } else {
             pos.push_back(a);
@@ -205,6 +210,12 @@ int main(int argc, char** argv) {
     }
     std::string ip = cfg.server.ip;
     int port = cfg.server.port;
+
+    // A3: --requests is required by load and rejected otherwise.
+    if (op != "load" && requests_set) {
+        std::cerr << "error: --requests is only valid with 'load'\n";
+        return 2;
+    }
 
     if (op == "put") {
         if (pos.size() != 1) return usage();

@@ -106,6 +106,13 @@ optional for Part A and used by Part B.)
 - **`load` GET bodies are discarded** (read in full to stay closed-loop, then
   dropped) so the driver does not clobber the workload directory; single
   `./client get` still writes to disk as specified.
+- **PUT is written atomically.** The body is written to a temp file
+  (`.<name>.tmp.<id>`) in the `--file` directory and `rename()`d onto the final
+  name only when the whole transfer completes (A9 still: written to disk). A
+  concurrent GET of the same name therefore always sees either the old complete
+  file or the new complete one — never a half-written or truncated file — and
+  two same-name PUTs cannot interleave into one file. A failed PUT leaves no
+  temp file behind.
 
 ## Scheduling semantics (A5–A17)
 

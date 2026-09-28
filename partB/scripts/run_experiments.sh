@@ -60,4 +60,6 @@ else
 fi
 
 rm -rf run/store_* run/metrics_*.csv
-echo "== done. See results/, plots/, logs/, and report/report.pdf =="
+# Also place the plots in the top-level directory.
+cp plots/*.png . 2>/dev/null || true
+echo "== done. See results/, plots/ (and top-level *.png), logs/, report/report.pdf =="
