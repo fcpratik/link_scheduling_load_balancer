@@ -1,0 +1,8 @@
+[lb] listening on 127.0.0.1:8000 algo=round-robin backends=4 health_interval=1000ms workers=16
+
+[lb] shutdown summary (algo=round-robin)
+  backend 0 (127.0.0.1:9001) : 5006 requests (25.0037%)
+  backend 1 (127.0.0.1:9002) : 5005 requests (24.9988%)
+  backend 2 (127.0.0.1:9003) : 5005 requests (24.9988%)
+  backend 3 (127.0.0.1:9004) : 5005 requests (24.9988%)
+  total forwarded : 20021

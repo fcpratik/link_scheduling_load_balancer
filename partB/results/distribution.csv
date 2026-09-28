@@ -1,0 +1,13 @@
+algo,backend,port,count,fraction_pct
+least-depth,0,9001,2839,14.1801
+least-depth,1,9002,7170,35.8124
+least-depth,2,9003,7170,35.8124
+least-depth,3,9004,2842,14.1951
+least-inflight,0,9001,4348,21.7172
+least-inflight,1,9002,5236,26.1525
+least-inflight,2,9003,5285,26.3973
+least-inflight,3,9004,5152,25.733
+round-robin,0,9001,5006,25.0037
+round-robin,1,9002,5005,24.9988
+round-robin,2,9003,5005,24.9988
+round-robin,3,9004,5005,24.9988

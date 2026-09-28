@@ -1,0 +1,102 @@
+{
+  "distribution": {
+    "least-depth": {
+      "0": {
+        "port": 9001,
+        "count": 2839,
+        "frac": 14.1801
+      },
+      "1": {
+        "port": 9002,
+        "count": 7170,
+        "frac": 35.8124
+      },
+      "2": {
+        "port": 9003,
+        "count": 7170,
+        "frac": 35.8124
+      },
+      "3": {
+        "port": 9004,
+        "count": 2842,
+        "frac": 14.1951
+      },
+      "spread_pp": 21.63,
+      "slow_backend_pct": 14.1801
+    },
+    "least-inflight": {
+      "0": {
+        "port": 9001,
+        "count": 4348,
+        "frac": 21.7172
+      },
+      "1": {
+        "port": 9002,
+        "count": 5236,
+        "frac": 26.1525
+      },
+      "2": {
+        "port": 9003,
+        "count": 5285,
+        "frac": 26.3973
+      },
+      "3": {
+        "port": 9004,
+        "count": 5152,
+        "frac": 25.733
+      },
+      "spread_pp": 4.68,
+      "slow_backend_pct": 21.7172
+    },
+    "round-robin": {
+      "0": {
+        "port": 9001,
+        "count": 5006,
+        "frac": 25.0037
+      },
+      "1": {
+        "port": 9002,
+        "count": 5005,
+        "frac": 24.9988
+      },
+      "2": {
+        "port": 9003,
+        "count": 5005,
+        "frac": 24.9988
+      },
+      "3": {
+        "port": 9004,
+        "count": 5005,
+        "frac": 24.9988
+      },
+      "spread_pp": 0.0,
+      "slow_backend_pct": 25.0037
+    }
+  },
+  "health": {
+    "least-depth": {
+      "avg_queue_depth": {
+        "1": 0.0,
+        "0": 0.33,
+        "3": 0.33,
+        "2": 0.0
+      }
+    },
+    "least-inflight": {
+      "avg_queue_depth": {
+        "1": 0.0,
+        "0": 0.33,
+        "2": 0.67,
+        "3": 0.0
+      }
+    },
+    "round-robin": {
+      "avg_queue_depth": {
+        "0": 0.0,
+        "1": 1.0,
+        "2": 0.0,
+        "3": 0.0
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+[server] listening on 127.0.0.1:9004 sched=rr quantum=8192 workers=4 admit=16 p=1 dir=run/store_b3
+
+[server] shutdown summary
+  completed requests : 23346 (GET 11693, PUT 11653)
+  mean waiting  (ms) : 0.0380224
+  mean response (ms) : 0.664542
+  A14 fired          : 11266 time(s)
+  total forfeited B  : 1880615
+  metrics written to : run/metrics_b3.csv
