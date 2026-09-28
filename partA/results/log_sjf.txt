@@ -1,0 +1,9 @@
+[server] listening on 127.0.0.1:9000 sched=sjf workers=4 admit=16 p=1 dir=store_sjf
+
+[server] shutdown summary
+  completed requests : 2020 (GET 962, PUT 1058)
+  mean waiting  (ms) : 0.254174
+  mean response (ms) : 0.611587
+  A14 fired          : 0 time(s)
+  total forfeited B  : 0
+  metrics written to : results/metrics_sjf.csv

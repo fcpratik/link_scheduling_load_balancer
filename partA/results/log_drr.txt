@@ -1,0 +1,9 @@
+[server] listening on 127.0.0.1:9000 sched=drr quantum=8192 workers=4 admit=16 p=1 dir=store_drr
+
+[server] shutdown summary
+  completed requests : 2020 (GET 967, PUT 1053)
+  mean waiting  (ms) : 0.0512002
+  mean response (ms) : 0.746925
+  A14 fired          : 0 time(s)
+  total forfeited B  : 0
+  metrics written to : results/metrics_drr.csv

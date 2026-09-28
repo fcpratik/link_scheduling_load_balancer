@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+body { font-family: 'Liberation Serif', serif; font-size: 10.5pt; margin: 0; }
+h1 { font-size: 16pt; margin: 0 0 2px 0; }
+h2 { font-size: 12pt; margin: 10px 0 3px 0; border-bottom: 1px solid #999; }
+h3 { font-size: 10.8pt; margin: 7px 0 2px 0; }
+p, li { margin: 3px 0; line-height: 1.28; }
+table { border-collapse: collapse; font-size: 9.3pt; margin: 4px 0; }
+td, th { border: 1px solid #888; padding: 2px 6px; text-align: right; }
+td:first-child, th:first-child { text-align: left; }
+.sub { color: #444; font-size: 9.5pt; margin-top: 0; }
+.row { margin: 4px 0; }
+code { font-family: 'Liberation Mono', monospace; font-size: 9pt; }
+</style></head><body>
+
+<h1>Assignment 2, Part A — Link Scheduling</h1>
+<p class="sub">Entry numbers: __________________ &nbsp;&nbsp; Names: __________________</p>
+
+<h2>1. The four policies and how preemption state is preserved</h2>
+<p>Admission and service are separate stages joined by a single explicit
+scheduler queue (A5). Admission threads <code>accept()</code> on the shared
+listening socket, apply a receive timeout so a silent client cannot pin a
+worker, parse the header line (learning the request's size), timestamp arrival,
+and enqueue. A pool of <code>server_threads</code> workers pulls the next request
+<i>per policy</i> from that one queue — the queue's ordering is the policy, so
+the four schemes genuinely differ (a pool of accept&rarr;serve&rarr;close threads
+would give each its own implicit queue and behave identically for all four).</p>
+<ul>
+<li><b>FCFS</b> — front of the queue, served to completion in one round.</li>
+<li><b>SJF</b> — smallest declared byte count first (file size for GET, the
+count for PUT), ties broken by arrival; served to completion. No aging.</li>
+<li><b>RR</b> — <code>Q</code> bytes per round. On GET the unit is the whole line
+(A6): whole lines are added until the next would exceed the remaining allowance,
+then the request is preempted and requeued at the tail; the unused remainder is
+forfeited (A13). If the next line alone exceeds <code>Q</code> it is sent in full
+and the round ends, overrunning <code>Q</code> (A14). A PUT round reads up to
+<code>Q</code> bytes exactly, no forfeiture.</li>
+<li><b>DRR</b> — RR plus a per-request deficit counter (init 0). Each round's
+allowance is <code>deficit + Q</code>; whatever is unused when the round ends is
+retained in the deficit rather than forfeited (A15). No A14 hatch is needed: a
+line of length <code>L &gt; Q</code> is sent once the deficit covers it, after at
+most <code>&lceil;L/Q&rceil;</code> rounds (A16). The deficit is discarded when
+the request leaves.</li>
+</ul>
+<p><b>Preemption state (A17).</b> Every request is one <code>Request</code> object
+holding its socket, its byte offset into the transfer, any socket bytes read but
+not yet consumed, and (DRR) its deficit. On preemption the worker simply pushes
+that object back onto the queue; nothing is re-read or re-sent, and the next
+worker resumes exactly where the last left off.</p>
+
+<h2>2. Experimental setup (A27)</h2>
+<p>Reference configuration: <b>4 server threads,
+8 client threads, N = 2000</b> closed-loop requests per run, mix 50% GET / 50%
+PUT. Quantum <b>Q = 8192 bytes</b> (in the 2–16 KB range), so the ~150 KB files
+are preempted ~18 times under RR. One workload directory covers both axes:</p>
+<ul>
+<li><b>size axis</b> (separates FCFS/SJF/RR): small ~1 KB, medium ~30 KB, large
+~150 KB files, all with short lines (60–80 B);</li>
+<li><b>line-length axis</b> (separates RR/DRR): ~150 KB files whose lines are
+~16 KB each, i.e. longer than <code>Q</code> — the "longline" class.</li>
+</ul>
+<p>The 20 files are seeded once (not measured); the first 20 rows by
+arrival in each CSV are those seeds and are dropped in analysis. Percentiles are
+nearest-rank (A22); throughput is N / (max finish − min arrival) (A20);
+normalised slowdown is response/bytes in ns/byte (A21).</p>
+
+<h2>3. Per-run results (A28) and slowdown (A21)</h2>
+<table>
+<tr><th>run</th><th>server_threads</th><th>waiting p50 (ms)</th>
+<th>waiting p99 (ms)</th><th>throughput (req/s)</th><th>A14 fired</th></tr>
+<tr><td>fcfs</td><td>4</td><td>0.103</td><td>1.433</td><td>10602</td><td>0</td></tr><tr><td>sjf</td><td>4</td><td>0.072</td><td>2.657</td><td>10608</td><td>0</td></tr><tr><td>rr</td><td>4</td><td>0.041</td><td>0.160</td><td>9650</td><td>826</td></tr><tr><td>drr</td><td>4</td><td>0.042</td><td>0.162</td><td>9263</td><td>0</td></tr>
+<tr><td>fcfs_st1</td><td>1</td><td>0.951</td><td>4.740</td><td>4601</td><td>0</td></tr><tr><td>rr_st1</td><td>1</td><td>0.230</td><td>0.567</td><td>3974</td><td>744</td></tr>
+</table>
+<div class="row">
+<img src="waiting_by_policy.png" width="440">
+<img src="throughput.png" width="440">
+</div>
+<h3>Normalised slowdown, ns/byte (reference config)</h3>
+<table>
+<tr><th>policy (median)</th><th>small</th><th>medium</th><th>large</th><th>longline</th></tr>
+<tr><td>FCFS</td><td>151.15</td><td>13.09</td><td>6.61</td><td>1.58</td></tr><tr><td>SJF</td><td>106.98</td><td>13.56</td><td>8.41</td><td>5.23</td></tr><tr><td>RR</td><td>91.97</td><td>15.48</td><td>15.97</td><td>4.89</td></tr><tr><td>DRR</td><td>99.27</td><td>15.85</td><td>15.91</td><td>6.08</td></tr>
+</table>
+<table>
+<tr><th>policy (p99)</th><th>small</th><th>medium</th><th>large</th><th>longline</th></tr>
+<tr><td>FCFS</td><td>1498.66</td><td>65.64</td><td>30.16</td><td>11.99</td></tr><tr><td>SJF</td><td>957.83</td><td>61.27</td><td>38.99</td><td>44.43</td></tr><tr><td>RR</td><td>243.24</td><td>42.93</td><td>35.68</td><td>14.95</td></tr><tr><td>DRR</td><td>258.79</td><td>45.59</td><td>37.61</td><td>17.60</td></tr>
+</table>
+<img src="slowdown_by_class.png" width="470">
+
+<h2>4. RR vs DRR (A29)</h2>
+<table>
+<tr><th>class</th><th>RR forfeited (B)</th><th>DRR forfeited (B)</th></tr>
+<tr><td>small</td><td>0</td><td>0</td></tr>
+<tr><td>medium</td><td>27739</td><td>0</td></tr>
+<tr><td>large</td><td>115924</td><td>0</td></tr>
+<tr><td>longline</td><td>0</td><td>0</td></tr>
+</table>
+<p>A14 fired <b>826</b> times under RR and <b>0</b>
+under DRR. Longline median slowdown: RR 4.89,
+DRR 6.08 ns/byte.</p>
+<img src="forfeited_rr_vs_drr.png" width="400">
+<p><b>Why a file receives less than its full allowance under RR.</b> RR's quantum
+is <code>Q</code> bytes but the transmission unit is a whole line, and a file's
+lines rarely tile <code>Q</code> exactly. Whenever the next whole line will not
+fit in what remains of <code>Q</code>, the round ends and that tail of the
+allowance is discarded (A13). Over a large transfer this compounds — RR forfeits
+<b>115924 B</b> across the large short-line files and
+<b>27739 B</b> across the medium ones — so on average each round
+delivers fewer than <code>Q</code> bytes. <b>What DRR recovers.</b> The deficit
+counter carries that discarded tail into the next round, so DRR forfeits
+<b>0 B</b> everywhere: the allowance is conserved and large files finish in
+fewer rounds for the same <code>Q</code>.</p>
+<p><b>The longline twist.</b> For lines longer than <code>Q</code> neither policy
+forfeits (both are 0): RR fires A14 and sends the oversized line whole, while DRR
+lets the deficit grow to cover it. But they pay differently — RR sends the long
+line <i>immediately</i>, whereas DRR must bounce the request through the queue
+for <code>&lceil;L/Q&rceil;</code> rounds first. That extra queue latency is
+exactly why the longline class is <i>slower</i> under DRR
+(6.08) than under RR
+(4.89 ns/byte). So A14 buys low latency for
+oversized lines at no forfeiture cost; the deficit buys zero forfeiture on
+ordinary files at the cost of latency on oversized ones.</p>
+
+<h2>5. Trade-offs: who each policy penalises</h2>
+<p>The slowdown table reads cleanly. <b>FCFS</b> punishes the small files:
+median 151.15 and p99
+1499 ns/byte, far above every other policy, because
+a 1 KB request that lands behind a 150 KB one waits out the whole transfer
+(head-of-line blocking) — while its own large files are cheap
+(6.61). <b>SJF</b> helps small files (median
+106.98) by serving them first, but at the tail it
+<i>starves large requests</i> (A11): with GETs and PUTs of every size arriving
+continuously, a large transfer is repeatedly overtaken, and its longline p99
+slowdown (44.43) and overall waiting p99
+(2.66 ms) are the worst of the four. No aging is
+applied, so this is by design. <b>RR and DRR</b> spread service across all
+in-flight requests: they give the lowest waiting p99
+(0.160 / 0.162 ms)
+and tame the small-file tail (RR small p99 243 vs
+FCFS 1499), at a modest throughput cost from the
+extra round-trips through the scheduler. The <code>server_threads = 1</code> runs
+confirm the effect is scheduling, not parallelism: with a single worker RR still
+holds a far tighter waiting tail (0.57 ms)
+than FCFS (4.74 ms). In short: FCFS is
+simplest but penalises small requests; SJF favours small requests and starves
+large ones; RR is fair but forfeits allowance; DRR is fair and conserves
+allowance, trading a little latency on oversized lines.</p>
+
+</body></html>
