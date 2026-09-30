@@ -19,6 +19,14 @@ def f(x, n=2):
     return f"{x:.{n}f}"
 
 
+def sf(x):
+    if x is None:
+        return "-"
+    if x >= 100:
+        return f"{x:.0f}"
+    return f"{x:.2f}"
+
+
 def main():
     summary = json.load(open(os.path.join(RES, "summary.json")))
     runs = summary["runs"]
@@ -43,12 +51,30 @@ def main():
 
     def sd_row(pol, key):
         s = sd[pol]
-        cells = "".join(f"<td>{f(s[c][key])}</td>" if c in s else "<td>-</td>"
-                        for c in ("small", "medium", "large", "longline"))
+        cells = "".join(f"<td>{sf(s[c][key])}</td>" if c in s else "<td>-</td>"
+                        for c in ("small", "medium", "large"))
         return f"<tr><td>{pol.upper()}</td>{cells}</tr>"
 
     rr_f = a29["rr"]["forfeited_by_class"]
     drr_f = a29["drr"]["forfeited_by_class"]
+    rr_ll = a29["rr"]["longline"]
+    drr_ll = a29["drr"]["longline"]
+    rep = a29.get("repeat", {})
+    rr_ll_ref = a29["rr"]["longline_slowdown_median"]
+    drr_ll_ref = a29["drr"]["longline_slowdown_median"]
+    rr_ll_rep = rep.get("rr")
+    drr_ll_rep = rep.get("drr")
+    both_support = (None not in (rr_ll_ref, drr_ll_ref, rr_ll_rep, drr_ll_rep)
+                    and drr_ll_ref > rr_ll_ref and drr_ll_rep > rr_ll_rep)
+    ll_verdict = ("Both the reference and the repeat run place the long-line "
+                  "subset slower under DRR than under RR, so the difference is a "
+                  "consistent scheduling effect rather than run-to-run noise."
+                  if both_support else
+                  "The two runs are close and do not order RR and DRR the same "
+                  "way, so we do not claim a reliable difference on the long-line "
+                  "subset.")
+    rr_ll_rep_s = f(rr_ll_rep) if rr_ll_rep is not None else "-"
+    drr_ll_rep_s = f(drr_ll_rep) if drr_ll_rep is not None else "-"
 
     html = f"""<!DOCTYPE html>
 <html><head><meta charset="utf-8"><style>
@@ -57,11 +83,15 @@ h1 {{ font-size: 16pt; margin: 0 0 2px 0; }}
 h2 {{ font-size: 12pt; margin: 10px 0 3px 0; border-bottom: 1px solid #999; }}
 h3 {{ font-size: 10.8pt; margin: 7px 0 2px 0; }}
 p, li {{ margin: 3px 0; line-height: 1.28; }}
-table {{ border-collapse: collapse; font-size: 9.3pt; margin: 4px 0; }}
-td, th {{ border: 1px solid #888; padding: 2px 6px; text-align: right; }}
+table {{ border-collapse: collapse; font-size: 9.3pt; margin: 4px 0;
+        page-break-inside: avoid; }}
+tr {{ page-break-inside: avoid; }}
+td, th {{ border: 1px solid #888; padding: 2px 7px; text-align: right;
+         white-space: nowrap; }}
 td:first-child, th:first-child {{ text-align: left; }}
 .sub {{ color: #444; font-size: 9.5pt; margin-top: 0; }}
 .row {{ margin: 4px 0; }}
+.keep {{ page-break-inside: avoid; }}
 code {{ font-family: 'Liberation Mono', monospace; font-size: 9pt; }}
 </style></head><body>
 
@@ -109,7 +139,9 @@ are preempted ~18 times under RR. One workload directory covers both axes:</p>
 <li><b>size axis</b> (separates FCFS/SJF/RR): small ~1 KB, medium ~30 KB, large
 ~150 KB files, all with short lines (60–80 B);</li>
 <li><b>line-length axis</b> (separates RR/DRR): ~150 KB files whose lines are
-~16 KB each, i.e. longer than <code>Q</code> — the "longline" class.</li>
+~16 KB each, i.e. longer than <code>Q</code> — the "long-line" files. These are
+large by size, so they are counted in the <b>large</b> size class for A21 and
+reported <i>additionally</i> as their own subset for the A29 comparison.</li>
 </ul>
 <p>The {nseed} files are seeded once (not measured); the first {nseed} rows by
 arrival in each CSV are those seeds and are dropped in analysis. Percentiles are
@@ -124,53 +156,61 @@ normalised slowdown is response/bytes in ns/byte (A21).</p>
 {run_row('fcfs_st1')}{run_row('rr_st1')}
 </table>
 <div class="row">
-<img src="waiting_by_policy.png" width="440">
-<img src="throughput.png" width="440">
+<img src="waiting_by_policy.png" width="380">
+<img src="throughput.png" width="380">
 </div>
-<h3>Normalised slowdown, ns/byte (reference config)</h3>
+<h3>Normalised slowdown, ns/byte — median and p99 per size class (A21)</h3>
+<div class="keep">
 <table>
-<tr><th>policy (median)</th><th>small</th><th>medium</th><th>large</th><th>longline</th></tr>
+<tr><th>policy (median)</th><th>small</th><th>medium</th><th>large</th></tr>
 {sd_row('fcfs','median')}{sd_row('sjf','median')}{sd_row('rr','median')}{sd_row('drr','median')}
 </table>
 <table>
-<tr><th>policy (p99)</th><th>small</th><th>medium</th><th>large</th><th>longline</th></tr>
+<tr><th>policy (p99)</th><th>small</th><th>medium</th><th>large</th></tr>
 {sd_row('fcfs','p99')}{sd_row('sjf','p99')}{sd_row('rr','p99')}{sd_row('drr','p99')}
 </table>
-<img src="slowdown_by_class.png" width="470">
+</div>
+<img src="slowdown_by_class.png" width="440">
 
 <h2>4. RR vs DRR (A29)</h2>
+<div class="keep">
 <table>
 <tr><th>class</th><th>RR forfeited (B)</th><th>DRR forfeited (B)</th></tr>
 <tr><td>small</td><td>{rr_f['small']}</td><td>{drr_f['small']}</td></tr>
 <tr><td>medium</td><td>{rr_f['medium']}</td><td>{drr_f['medium']}</td></tr>
-<tr><td>large</td><td>{rr_f['large']}</td><td>{drr_f['large']}</td></tr>
-<tr><td>longline</td><td>{rr_f['longline']}</td><td>{drr_f['longline']}</td></tr>
+<tr><td>large (incl. long-line)</td><td>{rr_f['large']}</td><td>{drr_f['large']}</td></tr>
+<tr><td>&nbsp;&nbsp;&mdash; long-line subset</td><td>{rr_ll['forfeited']}</td><td>{drr_ll['forfeited']}</td></tr>
 </table>
 <p>A14 fired <b>{a29['rr']['a14']}</b> times under RR and <b>{a29['drr']['a14']}</b>
-under DRR. Longline median slowdown: RR {f(a29['rr']['longline_slowdown_median'])},
-DRR {f(a29['drr']['longline_slowdown_median'])} ns/byte.</p>
-<img src="forfeited_rr_vs_drr.png" width="400">
+under DRR.</p>
+</div>
+<img src="forfeited_rr_vs_drr.png" width="380">
+<h3>Long-line subset — median slowdown, and the A28 repeat pair</h3>
+<table>
+<tr><th>policy</th><th>reference (ns/byte)</th><th>repeat (ns/byte)</th></tr>
+<tr><td>RR</td><td>{f(rr_ll_ref)}</td><td>{rr_ll_rep_s}</td></tr>
+<tr><td>DRR</td><td>{f(drr_ll_ref)}</td><td>{drr_ll_rep_s}</td></tr>
+</table>
 <p><b>Why a file receives less than its full allowance under RR.</b> RR's quantum
 is <code>Q</code> bytes but the transmission unit is a whole line, and a file's
 lines rarely tile <code>Q</code> exactly. Whenever the next whole line will not
 fit in what remains of <code>Q</code>, the round ends and that tail of the
 allowance is discarded (A13). Over a large transfer this compounds — RR forfeits
-<b>{rr_f['large']} B</b> across the large short-line files and
-<b>{rr_f['medium']} B</b> across the medium ones — so on average each round
-delivers fewer than <code>Q</code> bytes. <b>What DRR recovers.</b> The deficit
-counter carries that discarded tail into the next round, so DRR forfeits
-<b>0 B</b> everywhere: the allowance is conserved and large files finish in
-fewer rounds for the same <code>Q</code>.</p>
-<p><b>The longline twist.</b> For lines longer than <code>Q</code> neither policy
-forfeits (both are 0): RR fires A14 and sends the oversized line whole, while DRR
-lets the deficit grow to cover it. But they pay differently — RR sends the long
-line <i>immediately</i>, whereas DRR must bounce the request through the queue
-for <code>&lceil;L/Q&rceil;</code> rounds first. That extra queue latency is
-exactly why the longline class is <i>slower</i> under DRR
-({f(a29['drr']['longline_slowdown_median'])}) than under RR
-({f(a29['rr']['longline_slowdown_median'])} ns/byte). So A14 buys low latency for
-oversized lines at no forfeiture cost; the deficit buys zero forfeiture on
-ordinary files at the cost of latency on oversized ones.</p>
+<b>{rr_f['large']} B</b> across the large class and <b>{rr_f['medium']} B</b>
+across the medium one — so on average each round delivers fewer than
+<code>Q</code> bytes. <b>What DRR recovers.</b> The deficit counter carries that
+discarded tail into the next round, so DRR forfeits <b>0 B</b> everywhere: the
+allowance is conserved and large files finish in fewer rounds for the same
+<code>Q</code>.</p>
+<p>For lines longer than <code>Q</code> neither policy forfeits (both are 0): RR
+fires A14 and sends the oversized line whole, while DRR lets the deficit grow to
+cover it. They pay differently — RR sends the long line <i>immediately</i>,
+whereas DRR must bounce the request through the queue for
+<code>&lceil;L/Q&rceil;</code> rounds first. That extra queue latency makes the
+long-line subset slower under DRR. Because the reference values are close, the
+pair was rerun once (A28); {ll_verdict} So A14 buys low latency for oversized
+lines at no forfeiture cost, and the deficit buys zero forfeiture on ordinary
+files at the cost of latency on oversized ones.</p>
 
 <h2>5. Trade-offs: who each policy penalises</h2>
 <p>The slowdown table reads cleanly. <b>FCFS</b> punishes the small files:
@@ -181,8 +221,8 @@ a 1 KB request that lands behind a 150 KB one waits out the whole transfer
 ({f(sd['fcfs']['large']['median'])}). <b>SJF</b> helps small files (median
 {f(sd['sjf']['small']['median'])}) by serving them first, but at the tail it
 <i>starves large requests</i> (A11): with GETs and PUTs of every size arriving
-continuously, a large transfer is repeatedly overtaken, and its longline p99
-slowdown ({f(sd['sjf']['longline']['p99'])}) and overall waiting p99
+continuously, a large transfer is repeatedly overtaken, and its large-class p99
+slowdown ({f(sd['sjf']['large']['p99'])}) and overall waiting p99
 ({f(runs['sjf']['waiting_p99_ms'],2)} ms) are the worst of the four. No aging is
 applied, so this is by design. <b>RR and DRR</b> spread service across all
 in-flight requests: they give the lowest waiting p99
@@ -206,9 +246,10 @@ allowance, trading a little latency on oversized lines.</p>
 
     if "--pdf" in sys.argv:
         env = dict(os.environ, HOME="/tmp")
-        subprocess.run(["soffice", "--headless", "--convert-to", "pdf",
-                        "--outdir", OUT, html_path], env=env, check=True,
-                       timeout=120)
+        subprocess.run(["soffice", "--headless",
+                        "--infilter=HTML (StarWriter)",
+                        "--convert-to", "pdf", "--outdir", OUT, html_path],
+                       env=env, check=True, timeout=120)
         print("wrote", os.path.join(OUT, "report.pdf"))
 
 

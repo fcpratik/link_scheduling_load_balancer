@@ -91,7 +91,7 @@ static std::vector<std::string> list_files(const std::string& dir) {
 }
 
 static int run_load(const std::string& ip, int port, int client_threads,
-                    const std::string& dir, long N) {
+                    const std::string& dir, long N, bool report) {
     std::vector<std::string> files = list_files(dir);
     if (files.empty()) {
         std::cerr << "error: workload directory '" << dir << "' has no files\n";
@@ -105,7 +105,6 @@ static int run_load(const std::string& ip, int port, int client_threads,
         }
     }
 
-    std::cerr << "[client] seeding " << files.size() << " file(s)...\n";
     for (size_t i = 0; i < files.size(); i++) {
         std::string err;
         if (!do_put(ip, port, files[i], bodies[i], &err)) {
@@ -114,8 +113,6 @@ static int run_load(const std::string& ip, int port, int client_threads,
         }
     }
 
-    std::cerr << "[client] running " << N << " requests over "
-              << client_threads << " threads...\n";
     std::atomic<long> counter{0};
     std::atomic<long> failures{0};
 
@@ -137,8 +134,7 @@ static int run_load(const std::string& ip, int port, int client_threads,
     for (int i = 0; i < std::max(1, client_threads); i++) ts.emplace_back(worker, i);
     for (auto& t : ts) t.join();
 
-    std::cerr << "[client] done. failures=" << failures.load()
-              << " (metrics are on the server side)\n";
+    if (report) std::cerr << "failures=" << failures.load() << "\n";
     return failures.load() == 0 ? 0 : 1;
 }
 
@@ -157,6 +153,7 @@ int main(int argc, char** argv) {
     std::string config_path = "config.json";
     long requests = -1;
     bool requests_set = false;
+    bool report = false;
 
     std::vector<std::string> pos;
     for (int i = 2; i < argc; i++) {
@@ -169,6 +166,8 @@ int main(int argc, char** argv) {
             try { requests = std::stol(argv[++i]); }
             catch (...) { std::cerr << "error: --requests must be a number\n"; return 2; }
             requests_set = true;
+        } else if (a == "--report") {
+            report = true;
         } else {
             pos.push_back(a);
         }
@@ -184,8 +183,8 @@ int main(int argc, char** argv) {
     std::string ip = cfg.server.ip;
     int port = cfg.server.port;
 
-    if (op != "load" && requests_set) {
-        std::cerr << "error: --requests is only valid with 'load'\n";
+    if (op != "load" && (requests_set || report)) {
+        std::cerr << "error: --requests/--report are only valid with 'load'\n";
         return 2;
     }
 
@@ -223,7 +222,7 @@ int main(int argc, char** argv) {
             return 2;
         }
         if (requests < 0) { std::cerr << "error: --requests must be >= 0\n"; return 2; }
-        return run_load(ip, port, cfg.server.client_threads, pos[0], requests);
+        return run_load(ip, port, cfg.server.client_threads, pos[0], requests, report);
     }
 
     return usage();

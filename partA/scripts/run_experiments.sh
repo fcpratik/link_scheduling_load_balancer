@@ -74,6 +74,11 @@ run_one drr  drr  config.json "--quantum $Q"
 run_one fcfs_st1 fcfs config_st1.json ""
 run_one rr_st1   rr   config_st1.json "--quantum $Q"
 
+# A28: the reference rr/drr long-line medians come out close, so run that pair
+# once more and report both values (A29 conclusion).
+run_one rr_repeat  rr  config.json "--quantum $Q"
+run_one drr_repeat drr config.json "--quantum $Q"
+
 echo "== all runs complete; analysing =="
 python3 scripts/analyze.py --results results --workload workload --q $Q --n "$N"
 

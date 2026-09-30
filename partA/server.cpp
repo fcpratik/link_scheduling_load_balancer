@@ -305,7 +305,10 @@ static void handle_admission(int cfd) {
     std::string verb;
     iss >> verb;
 
+    std::string extra;
+
     if (verb == "HEALTH") {
+        if (iss >> extra) { send_err(cfd, "malformed HEALTH request"); ::close(cfd); return; }
         net::send_all(cfd, "OK " + std::to_string(g_sched->depth()) + "\n");
         ::close(cfd);
         return;
@@ -315,6 +318,7 @@ static void handle_admission(int cfd) {
         std::string name;
         iss >> name;
         if (name.empty()) { send_err(cfd, "malformed GET request"); ::close(cfd); return; }
+        if (iss >> extra) { send_err(cfd, "malformed GET request"); ::close(cfd); return; }
         if (!valid_name(name)) { send_err(cfd, "invalid filename"); ::close(cfd); return; }
         std::ifstream f(g_opts.file_dir + "/" + name, std::ios::binary);
         if (!f) { send_err(cfd, "no such file"); ::close(cfd); return; }
@@ -341,6 +345,7 @@ static void handle_admission(int cfd) {
         if (name.empty() || bytes_s.empty()) {
             send_err(cfd, "malformed PUT request"); ::close(cfd); return;
         }
+        if (iss >> extra) { send_err(cfd, "malformed PUT request"); ::close(cfd); return; }
         if (!valid_name(name)) { send_err(cfd, "invalid filename"); ::close(cfd); return; }
         size_t nbytes = 0;
         try {

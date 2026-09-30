@@ -2,8 +2,8 @@
 
 [server] shutdown summary
   completed requests : 2020 (GET 966, PUT 1054)
-  mean waiting  (ms) : 2.01943
-  mean response (ms) : 2.31321
+  mean waiting  (ms) : 1.76306
+  mean response (ms) : 2.02038
   A14 fired          : 0 time(s)
   total forfeited B  : 0
   metrics written to : results/metrics_fcfs_st1.csv

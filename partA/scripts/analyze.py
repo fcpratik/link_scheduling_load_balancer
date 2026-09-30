@@ -22,16 +22,20 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 REF_POLICIES = ["fcfs", "sjf", "rr", "drr"]
-ALL_RUNS = ["fcfs", "sjf", "rr", "drr", "fcfs_st1", "rr_st1"]
-SIZE_CLASSES = ["small", "medium", "large", "longline"]
+ALL_RUNS = ["fcfs", "sjf", "rr", "drr", "fcfs_st1", "rr_st1", "rr_repeat", "drr_repeat"]
+SIZE_CLASSES = ["small", "medium", "large"]
 
 
 def size_class(fname):
     if fname.startswith("small_short"):  return "small"
     if fname.startswith("medium_short"): return "medium"
     if fname.startswith("large_short"):  return "large"
-    if fname.startswith("large_long"):   return "longline"
+    if fname.startswith("large_long"):   return "large"
     return "other"
+
+
+def is_longline(fname):
+    return fname.startswith("large_long")
 
 
 def nearest_rank(sorted_vals, p):
@@ -68,6 +72,7 @@ def load_run(results_dir, label, n_seed):
         r["waiting_ns"] = r["start"] - r["arrival"]
         r["response_ns"] = r["finish"] - r["arrival"]
         r["class"] = size_class(r["filename"])
+        r["longline"] = is_longline(r["filename"])
     return measured
 
 
@@ -114,6 +119,16 @@ def forfeited_by_class(rows):
     return out
 
 
+def longline_stats(rows):
+    vals = sorted(r["response_ns"] / r["bytes"] for r in rows
+                  if r["longline"] and r["bytes"] > 0)
+    forf = sum(r["forfeited"] for r in rows if r["longline"])
+    if not vals:
+        return {"n": 0, "median": None, "p99": None, "forfeited": forf}
+    return {"n": len(vals), "median": nearest_rank(vals, 50),
+            "p99": nearest_rank(vals, 99), "forfeited": forf}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", default="results")
@@ -146,16 +161,23 @@ def main():
         if pol in runs:
             summary["slowdown"][pol] = slowdown_table(runs[pol]["rows"])
 
-    # A29: rr vs drr.
+    # A29: rr vs drr, with the long-line files isolated as their own subset.
     a29 = {}
     for pol in ("rr", "drr"):
         if pol in runs:
             a29[pol] = {
                 "forfeited_by_class": forfeited_by_class(runs[pol]["rows"]),
                 "a14": runs[pol]["a14"],
-                "longline_slowdown_median":
-                    summary["slowdown"].get(pol, {}).get("longline", {}).get("median"),
+                "longline": longline_stats(runs[pol]["rows"]),
+                "longline_slowdown_median": longline_stats(runs[pol]["rows"])["median"],
             }
+    # A28: the reference rr/drr long-line medians are close, so a repeat pair was
+    # run; report both the original and the repeat value.
+    a29["repeat"] = {}
+    for pol in ("rr", "drr"):
+        rep = f"{pol}_repeat"
+        if rep in runs:
+            a29["repeat"][pol] = longline_stats(runs[rep]["rows"])["median"]
     summary["a29"] = a29
 
     with open(os.path.join(args.results, "summary.json"), "w") as f:
@@ -179,19 +201,17 @@ def main():
                      f"{m['waiting_p99_ms']:.4f} | {m['throughput_reqps']:.0f} | "
                      f"{a14 if a14 is not None else '-'} |")
     lines.append("\n## Normalised slowdown, median ns/byte (A21, reference config)\n")
-    lines.append("| policy | small | medium | large | longline |")
-    lines.append("|---|---|---|---|---|")
+    lines.append("| policy | small | medium | large |")
+    lines.append("|---|---|---|---|")
     for pol in REF_POLICIES:
         if pol not in summary["slowdown"]:
             continue
         s = summary["slowdown"][pol]
-        cells = []
-        for cls in SIZE_CLASSES:
-            cells.append(f"{s[cls]['median']:.2f}" if cls in s else "-")
+        cells = [f"{s[cls]['median']:.2f}" if cls in s else "-" for cls in SIZE_CLASSES]
         lines.append(f"| {pol} | " + " | ".join(cells) + " |")
     lines.append("\n## Normalised slowdown, p99 ns/byte (A21, reference config)\n")
-    lines.append("| policy | small | medium | large | longline |")
-    lines.append("|---|---|---|---|---|")
+    lines.append("| policy | small | medium | large |")
+    lines.append("|---|---|---|---|")
     for pol in REF_POLICIES:
         if pol not in summary["slowdown"]:
             continue
@@ -199,14 +219,28 @@ def main():
         cells = [f"{s[cls]['p99']:.2f}" if cls in s else "-" for cls in SIZE_CLASSES]
         lines.append(f"| {pol} | " + " | ".join(cells) + " |")
     lines.append("\n## RR vs DRR (A29)\n")
+    lines.append("Large now includes the long-line files; the long-line subset "
+                 "is reported separately below.\n")
     lines.append("| class | rr forfeited | drr forfeited |")
     lines.append("|---|---|---|")
     for cls in SIZE_CLASSES:
         rrf = a29.get("rr", {}).get("forfeited_by_class", {}).get(cls, 0)
         drf = a29.get("drr", {}).get("forfeited_by_class", {}).get(cls, 0)
         lines.append(f"| {cls} | {rrf} | {drf} |")
+    rl = a29.get("rr", {}).get("longline", {})
+    dl = a29.get("drr", {}).get("longline", {})
+    lines.append(f"| long-line subset | {rl.get('forfeited')} | {dl.get('forfeited')} |")
     lines.append(f"\nA14 fired: rr = {a29.get('rr', {}).get('a14')}, "
                  f"drr = {a29.get('drr', {}).get('a14')}")
+    lines.append("\n## Long-line slowdown, median ns/byte (A28 repeat pair)\n")
+    lines.append("| policy | reference run | repeat run |")
+    lines.append("|---|---|---|")
+    for pol in ("rr", "drr"):
+        ref = a29.get(pol, {}).get("longline_slowdown_median")
+        rep = a29.get("repeat", {}).get(pol)
+        rs = f"{ref:.2f}" if ref is not None else "-"
+        ps = f"{rep:.2f}" if rep is not None else "-"
+        lines.append(f"| {pol} | {rs} | {ps} |")
     with open(os.path.join(args.results, "summary.md"), "w") as f:
         f.write("\n".join(lines) + "\n")
 
@@ -237,7 +271,7 @@ def make_plots(runs, summary, a29, plots_dir):
     fig.savefig(os.path.join(plots_dir, "waiting_by_policy.png"), dpi=96)
     plt.close(fig)
 
-    labels = [l for l in ALL_RUNS if l in runs]
+    labels = [l for l in ALL_RUNS if l in runs and not l.endswith("_repeat")]
     thr = [runs[l]["metrics"]["throughput_reqps"] for l in labels]
     y = np.arange(len(labels))
     fig, ax = plt.subplots(figsize=(6.0, 3.4))
