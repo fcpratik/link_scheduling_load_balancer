@@ -1,14 +1,4 @@
-// net.hpp — thin POSIX socket helpers and wire-protocol framing shared by the
-// server, client, and (Part B) load balancer.
-//
-// Wire protocol (from the assignment):
-//   Requests:  "GET <name>\n", "PUT <name> <bytes>\n", "HEALTH\n"
-//   Responses: "OK <n>\n", "ERR <reason>\n"
-// The header line is delimited by '\n'. A single recv() may return the header
-// line plus the first bytes of the body, so read_line() returns any leftover
-// bytes for the caller to feed to the body reader.
-#ifndef ACN_NET_HPP
-#define ACN_NET_HPP
+#pragma once
 
 #include <arpa/inet.h>
 #include <netinet/in.h>
@@ -23,8 +13,6 @@
 
 namespace net {
 
-// Send exactly len bytes; loops over partial sends (A6: a blocking send() may
-// accept fewer bytes than offered). Returns true on success.
 inline bool send_all(int fd, const char* buf, size_t len) {
     size_t sent = 0;
     while (sent < len) {
@@ -43,9 +31,6 @@ inline bool send_all(int fd, const std::string& s) {
     return send_all(fd, s.data(), s.size());
 }
 
-// Read exactly len bytes into out (appended). leftover holds bytes already
-// buffered from an earlier recv; they are consumed first. Returns true on
-// success, false on EOF/error/timeout before len bytes arrive.
 inline bool recv_exact(int fd, std::string& leftover, size_t len, std::string& out) {
     while (out.size() < len) {
         if (!leftover.empty()) {
@@ -61,15 +46,12 @@ inline bool recv_exact(int fd, std::string& leftover, size_t len, std::string& o
             if (errno == EINTR) continue;
             return false;
         }
-        if (n == 0) return false; // peer closed early
+        if (n == 0) return false;
         out.append(tmp, static_cast<size_t>(n));
     }
     return true;
 }
 
-// Read a single '\n'-terminated line. On success, line holds the line WITHOUT
-// the trailing '\n', and leftover holds any bytes that followed it in the same
-// recv (the start of the body). Returns false on EOF/error/timeout.
 inline bool read_line(int fd, std::string& line, std::string& leftover) {
     line.clear();
     std::string buf = leftover;
@@ -91,7 +73,6 @@ inline bool read_line(int fd, std::string& line, std::string& leftover) {
     return true;
 }
 
-// Apply a receive timeout so a silent client cannot pin a thread (A5).
 inline void set_recv_timeout(int fd, int seconds) {
     struct timeval tv;
     tv.tv_sec = seconds;
@@ -99,7 +80,6 @@ inline void set_recv_timeout(int fd, int seconds) {
     ::setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
 }
 
-// Millisecond-granularity receive timeout (so sub-second health intervals work).
 inline void set_recv_timeout_ms(int fd, int ms) {
     struct timeval tv;
     tv.tv_sec = ms / 1000;
@@ -107,7 +87,6 @@ inline void set_recv_timeout_ms(int fd, int ms) {
     ::setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
 }
 
-// Connect to ip:port, returning the fd or -1 on failure.
 inline int connect_to(const std::string& ip, int port) {
     int fd = ::socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0) return -1;
@@ -126,7 +105,6 @@ inline int connect_to(const std::string& ip, int port) {
     return fd;
 }
 
-// Create, bind, and listen on ip:port with SO_REUSEADDR (A26). Returns fd or -1.
 inline int listen_on(const std::string& ip, int port, int backlog = 128) {
     int fd = ::socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0) return -1;
@@ -151,6 +129,4 @@ inline int listen_on(const std::string& ip, int port, int backlog = 128) {
     return fd;
 }
 
-} // namespace net
-
-#endif // ACN_NET_HPP
+}

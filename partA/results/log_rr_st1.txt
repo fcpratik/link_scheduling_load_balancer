@@ -2,8 +2,8 @@
 
 [server] shutdown summary
   completed requests : 2020 (GET 969, PUT 1051)
-  mean waiting  (ms) : 0.268255
-  mean response (ms) : 2.38611
+  mean waiting  (ms) : 0.307675
+  mean response (ms) : 2.75422
   A14 fired          : 1120 time(s)
-  total forfeited B  : 158076
+  total forfeited B  : 157515
   metrics written to : results/metrics_rr_st1.csv

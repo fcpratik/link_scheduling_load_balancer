@@ -1,8 +1,8 @@
 [lb] listening on 127.0.0.1:8000 algo=least-inflight backends=4 health_interval=1000ms workers=16
 
 [lb] shutdown summary (algo=least-inflight)
-  backend 0 (127.0.0.1:9001) : 4331 requests (21.6323%)
-  backend 1 (127.0.0.1:9002) : 5056 requests (25.2535%)
-  backend 2 (127.0.0.1:9003) : 5204 requests (25.9927%)
-  backend 3 (127.0.0.1:9004) : 5430 requests (27.1215%)
+  backend 0 (127.0.0.1:9001) : 4565 requests (22.8011%)
+  backend 1 (127.0.0.1:9002) : 4884 requests (24.3944%)
+  backend 2 (127.0.0.1:9003) : 5213 requests (26.0377%)
+  backend 3 (127.0.0.1:9004) : 5359 requests (26.7669%)
   total forwarded : 20021

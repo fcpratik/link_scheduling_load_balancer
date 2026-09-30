@@ -1,9 +1,9 @@
 [server] listening on 127.0.0.1:9000 sched=fcfs workers=1 admit=16 p=1 dir=store_fcfs_st1
 
 [server] shutdown summary
-  completed requests : 2020 (GET 967, PUT 1053)
-  mean waiting  (ms) : 1.89944
-  mean response (ms) : 2.17606
+  completed requests : 2020 (GET 966, PUT 1054)
+  mean waiting  (ms) : 2.01943
+  mean response (ms) : 2.31321
   A14 fired          : 0 time(s)
   total forfeited B  : 0
   metrics written to : results/metrics_fcfs_st1.csv

@@ -1,11 +1,4 @@
-// config.hpp — load and validate config.json with errors that name the field.
-//
-// Part A requires the "server" section. Part B additionally requires
-// "load_balancer" (parsed by the Part B binary; ignored here). Every required
-// field is checked for presence and type; a violation throws ConfigError whose
-// message names the offending field, e.g. "missing required field 'server.port'".
-#ifndef ACN_CONFIG_HPP
-#define ACN_CONFIG_HPP
+#pragma once
 
 #include <fstream>
 #include <sstream>
@@ -44,8 +37,6 @@ public:
     LoadBalancerConfig load_balancer;
     bool has_load_balancer = false;
 
-    // Load and validate. require_lb controls whether the load_balancer section
-    // is mandatory (Part B) or optional (Part A).
     static Config load(const std::string& path, bool require_lb = false) {
         std::ifstream in(path, std::ios::binary);
         if (!in)
@@ -75,33 +66,35 @@ public:
         if (lbit == root->object.end()) {
             if (require_lb)
                 throw ConfigError("error: missing required field 'load_balancer'");
-        } else {
-            cfg.has_load_balancer = true;
-            auto lb = lbit->second;
-            if (!lb->is_object())
-                throw ConfigError("error: field 'load_balancer' must be an object");
-            cfg.load_balancer.ip = expect_string(lb, "load_balancer", "ip");
-            cfg.load_balancer.port = expect_int(lb, "load_balancer", "port");
-            cfg.load_balancer.health_interval_ms =
-                expect_int(lb, "load_balancer", "health_interval_ms");
-            auto bit = lb->object.find("backends");
-            if (bit == lb->object.end())
-                throw ConfigError("error: missing required field 'load_balancer.backends'");
-            if (!bit->second->is_array())
-                throw ConfigError("error: field 'load_balancer.backends' must be an array");
-            for (size_t k = 0; k < bit->second->array.size(); k++) {
-                auto e = bit->second->array[k];
-                std::string ctx = "load_balancer.backends[" + std::to_string(k) + "]";
-                if (!e->is_object())
-                    throw ConfigError("error: field '" + ctx + "' must be an object");
-                BackendConfig bc;
-                bc.ip = expect_string(e, ctx, "ip");
-                bc.port = expect_int(e, ctx, "port");
-                cfg.load_balancer.backends.push_back(bc);
-            }
-            if (cfg.load_balancer.backends.size() != 4)
-                throw ConfigError("error: field 'load_balancer.backends' must hold exactly four entries");
+            return cfg;
         }
+
+        cfg.has_load_balancer = true;
+        auto lb = lbit->second;
+        if (!lb->is_object())
+            throw ConfigError("error: field 'load_balancer' must be an object");
+        cfg.load_balancer.ip = expect_string(lb, "load_balancer", "ip");
+        cfg.load_balancer.port = expect_int(lb, "load_balancer", "port");
+        cfg.load_balancer.health_interval_ms =
+            expect_int(lb, "load_balancer", "health_interval_ms");
+
+        auto bit = lb->object.find("backends");
+        if (bit == lb->object.end())
+            throw ConfigError("error: missing required field 'load_balancer.backends'");
+        if (!bit->second->is_array())
+            throw ConfigError("error: field 'load_balancer.backends' must be an array");
+        for (size_t k = 0; k < bit->second->array.size(); k++) {
+            auto e = bit->second->array[k];
+            std::string ctx = "load_balancer.backends[" + std::to_string(k) + "]";
+            if (!e->is_object())
+                throw ConfigError("error: field '" + ctx + "' must be an object");
+            BackendConfig bc;
+            bc.ip = expect_string(e, ctx, "ip");
+            bc.port = expect_int(e, ctx, "port");
+            cfg.load_balancer.backends.push_back(bc);
+        }
+        if (cfg.load_balancer.backends.size() != 4)
+            throw ConfigError("error: field 'load_balancer.backends' must hold exactly four entries");
         return cfg;
     }
 
@@ -135,9 +128,6 @@ private:
             throw ConfigError("error: missing required field '" + ctx + "." + key + "'");
         if (!it->second->is_number())
             throw ConfigError("error: field '" + ctx + "." + key + "' must be a number");
-        double d = it->second->number;
-        return static_cast<int>(d);
+        return static_cast<int>(it->second->number);
     }
 };
-
-#endif // ACN_CONFIG_HPP

@@ -1,9 +1,9 @@
 [server] listening on 127.0.0.1:9000 sched=rr quantum=8192 workers=4 admit=16 p=1 dir=store_rr
 
 [server] shutdown summary
-  completed requests : 2020 (GET 969, PUT 1051)
-  mean waiting  (ms) : 0.0514274
-  mean response (ms) : 0.831424
+  completed requests : 2020 (GET 970, PUT 1050)
+  mean waiting  (ms) : 0.0566517
+  mean response (ms) : 0.869165
   A14 fired          : 1100 time(s)
-  total forfeited B  : 159310
+  total forfeited B  : 158157
   metrics written to : results/metrics_rr.csv

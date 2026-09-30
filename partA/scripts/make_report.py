@@ -66,7 +66,7 @@ code {{ font-family: 'Liberation Mono', monospace; font-size: 9pt; }}
 </style></head><body>
 
 <h1>Assignment 2, Part A — Link Scheduling</h1>
-<p class="sub">Entry numbers: __________________ &nbsp;&nbsp; Names: __________________</p>
+<p class="sub">mcs252096 &mdash; Chaudhari Pratik &nbsp;&nbsp;·&nbsp;&nbsp; csy257616 &mdash; Deepak Singh</p>
 
 <h2>1. The four policies and how preemption state is preserved</h2>
 <p>Admission and service are separate stages joined by a single explicit

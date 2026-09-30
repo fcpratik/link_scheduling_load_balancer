@@ -3,50 +3,50 @@
     "least-depth": {
       "0": {
         "port": 9001,
-        "count": 3335,
-        "frac": 16.6575
+        "count": 4229,
+        "frac": 21.1228
       },
       "1": {
         "port": 9002,
-        "count": 10007,
-        "frac": 49.9825
+        "count": 4418,
+        "frac": 22.0668
       },
       "2": {
         "port": 9003,
-        "count": 3329,
-        "frac": 16.6275
+        "count": 6941,
+        "frac": 34.6686
       },
       "3": {
         "port": 9004,
-        "count": 3350,
-        "frac": 16.7324
+        "count": 4433,
+        "frac": 22.1418
       },
-      "spread_pp": 33.36,
-      "slow_backend_pct": 16.6575
+      "spread_pp": 13.55,
+      "slow_backend_pct": 21.1228
     },
     "least-inflight": {
       "0": {
         "port": 9001,
-        "count": 4331,
-        "frac": 21.6323
+        "count": 4565,
+        "frac": 22.8011
       },
       "1": {
         "port": 9002,
-        "count": 5056,
-        "frac": 25.2535
+        "count": 4884,
+        "frac": 24.3944
       },
       "2": {
         "port": 9003,
-        "count": 5204,
-        "frac": 25.9927
+        "count": 5213,
+        "frac": 26.0377
       },
       "3": {
         "port": 9004,
-        "count": 5430,
-        "frac": 27.1215
+        "count": 5359,
+        "frac": 26.7669
       },
-      "spread_pp": 5.49,
-      "slow_backend_pct": 21.6323
+      "spread_pp": 3.97,
+      "slow_backend_pct": 22.8011
     },
     "round-robin": {
       "0": {
@@ -76,17 +76,17 @@
   "health": {
     "least-depth": {
       "avg_queue_depth": {
-        "0": 0.33,
-        "1": 0.0,
-        "2": 0.33,
-        "3": 0.33
+        "0": 2.0,
+        "1": 0.5,
+        "2": 0.0,
+        "3": 0.5
       }
     },
     "least-inflight": {
       "avg_queue_depth": {
         "0": 1.0,
-        "1": 0.0,
-        "2": 0.33,
+        "1": 0.67,
+        "2": 0.0,
         "3": 0.0
       }
     },

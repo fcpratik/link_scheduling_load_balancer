@@ -79,18 +79,19 @@ def main():
         summary["distribution"][a]["spread_pp"] = round(max(fracs) - min(fracs), 2)
         summary["distribution"][a]["slow_backend_pct"] = dist[a].get(0, {}).get("frac")
 
-    # ---- distribution plot: x=backend, grouped by algo ----
+    palette = ["#1b998b", "#e0607e", "#2d3047", "#ffb400"]
     x = np.arange(len(backends))
     w = 0.26
     fig, ax = plt.subplots(figsize=(6.0, 3.4))
     for i, a in enumerate(algos):
         vals = [dist[a].get(b, {}).get("frac", 0) for b in backends]
-        ax.bar(x + (i - 1) * w, vals, w, label=a)
-    ax.axhline(25, ls="--", lw=0.8, color="#888", label="uniform (25%)")
+        ax.bar(x + (i - 1) * w, vals, w, label=a, color=palette[i % len(palette)])
+    ax.axhline(25, ls="--", lw=1.0, color="#555", label="uniform (25%)")
     ax.set_xticks(x)
     ax.set_xticklabels([f"b{b}" + (" (slow)" if b == 0 else "") for b in backends])
     ax.set_ylabel("share of requests (%)")
     ax.set_title("Per-backend request distribution (B13)")
+    ax.grid(axis="y", ls=":", lw=0.6, color="#bbbbbb", alpha=0.7); ax.set_axisbelow(True)
     ax.legend(fontsize=8)
     fig.tight_layout()
     fig.savefig(os.path.join(args.plots, "distribution.png"), dpi=96)
@@ -109,17 +110,20 @@ def main():
         summary["health"][a] = {"avg_queue_depth": avg_depth}
 
         if a == "least-depth":
+            palette = ["#1b998b", "#e0607e", "#2d3047", "#ffb400"]
             fig, ax = plt.subplots(figsize=(6.0, 3.4))
-            for b in sorted(health):
+            for j, b in enumerate(sorted(health)):
                 rows = health[b]
                 t0 = rows[0][0]
                 ts = [(t - t0) / 1000.0 for (t, s, _, d) in rows if d is not None]
                 ds = [d for (_, s, _, d) in rows if d is not None]
-                ax.plot(ts, ds, marker="o", ms=3,
+                ax.step(ts, ds, where="post", marker="o", ms=3, lw=1.6,
+                        color=palette[j % len(palette)],
                         label=f"b{b}" + (" (slow)" if b == 0 else ""))
             ax.set_xlabel("time (s)")
             ax.set_ylabel("HEALTH queue depth")
             ax.set_title("Probe queue depth over time (least-depth run)")
+            ax.grid(ls=":", lw=0.6, color="#bbbbbb", alpha=0.7); ax.set_axisbelow(True)
             ax.legend(fontsize=8)
             fig.tight_layout()
             fig.savefig(os.path.join(args.plots, "queue_depth_least-depth.png"), dpi=96)

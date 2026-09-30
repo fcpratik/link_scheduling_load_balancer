@@ -1,14 +1,3 @@
-// client.cpp — file-transfer client and closed-loop load generator (A2–A4).
-//
-//   ./client put <local-path>            upload a text file (stored under its base name)
-//   ./client get <name>                  download into the current directory
-//   ./client load <workload-dir> --requests <N>
-//                                        seed, then run N closed-loop requests
-//
-// The server address comes from the config file (default config.json), so a
-// second config — not a second binary — points the client at the Part B load
-// balancer (A3).
-
 #include <dirent.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -41,7 +30,6 @@ static bool read_file(const std::string& path, std::string& out) {
     return true;
 }
 
-// PUT `body` under wire name `name`. Returns true on OK.
 static bool do_put(const std::string& ip, int port, const std::string& name,
                    const std::string& body, std::string* err = nullptr) {
     int fd = net::connect_to(ip, port);
@@ -60,8 +48,6 @@ static bool do_put(const std::string& ip, int port, const std::string& name,
     return true;
 }
 
-// GET `name`. If save_path is non-empty, write the body there; otherwise the
-// body is consumed and discarded (used by the load driver). Returns true on OK.
 static bool do_get(const std::string& ip, int port, const std::string& name,
                    const std::string& save_path, std::string* err = nullptr) {
     int fd = net::connect_to(ip, port);
@@ -96,19 +82,14 @@ static std::vector<std::string> list_files(const std::string& dir) {
         std::string n = e->d_name;
         if (n == "." || n == "..") continue;
         struct stat st;
-        std::string full = dir + "/" + n;
-        if (stat(full.c_str(), &st) == 0 && S_ISREG(st.st_mode))
+        if (stat((dir + "/" + n).c_str(), &st) == 0 && S_ISREG(st.st_mode))
             names.push_back(n);
     }
     closedir(d);
-    std::sort(names.begin(), names.end());   // deterministic seed/iteration order.
+    std::sort(names.begin(), names.end());
     return names;
 }
 
-// ---------------------------------------------------------------------------
-// load driver (A4): seed sequentially, then N closed-loop requests across
-// client_threads threads pulling from a shared counter. Mix is 50/50.
-// ---------------------------------------------------------------------------
 static int run_load(const std::string& ip, int port, int client_threads,
                     const std::string& dir, long N) {
     std::vector<std::string> files = list_files(dir);
@@ -116,7 +97,6 @@ static int run_load(const std::string& ip, int port, int client_threads,
         std::cerr << "error: workload directory '" << dir << "' has no files\n";
         return 1;
     }
-    // Preload contents (needed for PUT bodies).
     std::vector<std::string> bodies(files.size());
     for (size_t i = 0; i < files.size(); i++) {
         if (!read_file(dir + "/" + files[i], bodies[i])) {
@@ -125,8 +105,6 @@ static int run_load(const std::string& ip, int port, int client_threads,
         }
     }
 
-    // Seed: PUT every file once, sequentially. NOT part of the measured phase;
-    // these are the first files.size() rows by arrival in the server CSV.
     std::cerr << "[client] seeding " << files.size() << " file(s)...\n";
     for (size_t i = 0; i < files.size(); i++) {
         std::string err;
@@ -149,12 +127,8 @@ static int run_load(const std::string& ip, int port, int client_threads,
             long idx = counter.fetch_add(1);
             if (idx >= N) break;
             size_t f = pick(rng);
-            bool ok;
-            if (coin(rng) == 0) {
-                ok = do_get(ip, port, files[f], /*save=*/"");   // discard body.
-            } else {
-                ok = do_put(ip, port, files[f], bodies[f]);
-            }
+            bool ok = (coin(rng) == 0) ? do_get(ip, port, files[f], "")
+                                       : do_put(ip, port, files[f], bodies[f]);
             if (!ok) failures.fetch_add(1);
         }
     };
@@ -181,7 +155,6 @@ int main(int argc, char** argv) {
     std::string op = argv[1];
 
     std::string config_path = "config.json";
-    std::string target;
     long requests = -1;
     bool requests_set = false;
 
@@ -203,7 +176,7 @@ int main(int argc, char** argv) {
 
     Config cfg;
     try {
-        cfg = Config::load(config_path, /*require_lb=*/false);
+        cfg = Config::load(config_path, false);
     } catch (const ConfigError& e) {
         std::cerr << e.what() << "\n";
         return 1;
@@ -211,7 +184,6 @@ int main(int argc, char** argv) {
     std::string ip = cfg.server.ip;
     int port = cfg.server.port;
 
-    // A3: --requests is required by load and rejected otherwise.
     if (op != "load" && requests_set) {
         std::cerr << "error: --requests is only valid with 'load'\n";
         return 2;

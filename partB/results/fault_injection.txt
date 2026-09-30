@@ -1,4 +1,4 @@
 Fault injection (backend 2), health_interval = 1000 ms
-  failed requests (client saw ERR or short read): 771
-  detection latency: 959 ms  (0.96 health intervals)
-  time to re-enter rotation: 970 ms  (0.97 health intervals)
+  failed requests (client saw ERR or short read): 710
+  detection latency: 961 ms  (0.96 health intervals)
+  time to re-enter rotation: 967 ms  (0.97 health intervals)

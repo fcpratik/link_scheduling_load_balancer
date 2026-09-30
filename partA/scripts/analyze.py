@@ -215,60 +215,68 @@ def main():
     print(f"\nplots -> {args.plots}/  summary -> {args.results}/summary.json, summary.md")
 
 
+PALETTE = ["#1b998b", "#e0607e", "#2d3047", "#ffb400"]
+GRID = dict(axis="x", ls=":", lw=0.6, color="#bbbbbb", alpha=0.7)
+
+
 def make_plots(runs, summary, a29, plots_dir):
-    # 1. Waiting p50/p99 by policy (reference).
     pols = [p for p in REF_POLICIES if p in runs]
+
     p50 = [runs[p]["metrics"]["waiting_p50_ms"] for p in pols]
     p99 = [runs[p]["metrics"]["waiting_p99_ms"] for p in pols]
-    x = np.arange(len(pols)); w = 0.38
+    y = np.arange(len(pols)); h = 0.38
     fig, ax = plt.subplots(figsize=(6.0, 3.4))
-    ax.bar(x - w/2, p50, w, label="p50")
-    ax.bar(x + w/2, p99, w, label="p99")
-    ax.set_xticks(x); ax.set_xticklabels([p.upper() for p in pols])
-    ax.set_ylabel("waiting time (ms)")
+    ax.barh(y - h/2, p50, h, label="p50", color=PALETTE[0])
+    ax.barh(y + h/2, p99, h, label="p99", color=PALETTE[1])
+    ax.set_yticks(y); ax.set_yticklabels([p.upper() for p in pols])
+    ax.invert_yaxis()
+    ax.set_xlabel("waiting time (ms)")
     ax.set_title("Waiting time by policy (reference config)")
+    ax.grid(**GRID); ax.set_axisbelow(True)
     ax.legend(); fig.tight_layout()
     fig.savefig(os.path.join(plots_dir, "waiting_by_policy.png"), dpi=96)
     plt.close(fig)
 
-    # 2. Throughput across all runs.
     labels = [l for l in ALL_RUNS if l in runs]
     thr = [runs[l]["metrics"]["throughput_reqps"] for l in labels]
+    y = np.arange(len(labels))
     fig, ax = plt.subplots(figsize=(6.0, 3.4))
-    ax.bar(range(len(labels)), thr, color="#4477aa")
-    ax.set_xticks(range(len(labels))); ax.set_xticklabels(labels, rotation=30, ha="right")
-    ax.set_ylabel("throughput (req/s)")
+    ax.barh(y, thr, color=PALETTE[2])
+    ax.set_yticks(y); ax.set_yticklabels(labels)
+    ax.invert_yaxis()
+    ax.set_xlabel("throughput (req/s)")
     ax.set_title("Throughput per run (A20)")
+    ax.grid(**GRID); ax.set_axisbelow(True)
     fig.tight_layout()
     fig.savefig(os.path.join(plots_dir, "throughput.png"), dpi=96)
     plt.close(fig)
 
-    # 3. Normalised slowdown median by size class, grouped by policy.
-    classes = [c for c in SIZE_CLASSES]
+    classes = list(SIZE_CLASSES)
     x = np.arange(len(classes)); w = 0.2
     fig, ax = plt.subplots(figsize=(6.2, 3.6))
     for i, pol in enumerate(pols):
         s = summary["slowdown"].get(pol, {})
         vals = [s[c]["median"] if c in s else 0 for c in classes]
-        ax.bar(x + (i - 1.5) * w, vals, w, label=pol.upper())
+        ax.bar(x + (i - 1.5) * w, vals, w, label=pol.upper(), color=PALETTE[i])
     ax.set_xticks(x); ax.set_xticklabels(classes)
     ax.set_ylabel("median slowdown (ns/byte)")
     ax.set_title("Normalised slowdown by size class (A21)")
+    ax.grid(axis="y", ls=":", lw=0.6, color="#bbbbbb", alpha=0.7); ax.set_axisbelow(True)
     ax.legend(); fig.tight_layout()
     fig.savefig(os.path.join(plots_dir, "slowdown_by_class.png"), dpi=96)
     plt.close(fig)
 
-    # 4. RR vs DRR forfeited bytes by class.
     if "rr" in a29 and "drr" in a29:
         x = np.arange(len(SIZE_CLASSES)); w = 0.38
         rrf = [a29["rr"]["forfeited_by_class"].get(c, 0) for c in SIZE_CLASSES]
         drf = [a29["drr"]["forfeited_by_class"].get(c, 0) for c in SIZE_CLASSES]
         fig, ax = plt.subplots(figsize=(6.0, 3.4))
-        ax.bar(x - w/2, rrf, w, label="RR")
-        ax.bar(x + w/2, drf, w, label="DRR")
+        ax.bar(x - w/2, rrf, w, label="RR", color=PALETTE[0])
+        ax.bar(x + w/2, drf, w, label="DRR", color=PALETTE[3])
         ax.set_xticks(x); ax.set_xticklabels(SIZE_CLASSES)
         ax.set_ylabel("forfeited bytes (sum)")
         ax.set_title("Forfeited allowance: RR vs DRR (A29)")
+        ax.grid(axis="y", ls=":", lw=0.6, color="#bbbbbb", alpha=0.7); ax.set_axisbelow(True)
         ax.legend(); fig.tight_layout()
         fig.savefig(os.path.join(plots_dir, "forfeited_rr_vs_drr.png"), dpi=96)
         plt.close(fig)

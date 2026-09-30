@@ -14,7 +14,7 @@ code { font-family: 'Liberation Mono', monospace; font-size: 9pt; }
 </style></head><body>
 
 <h1>Assignment 2, Part A — Link Scheduling</h1>
-<p class="sub">Entry numbers: __________________ &nbsp;&nbsp; Names: __________________</p>
+<p class="sub">mcs252096 &mdash; Chaudhari Pratik &nbsp;&nbsp;·&nbsp;&nbsp; csy257616 &mdash; Deepak Singh</p>
 
 <h2>1. The four policies and how preemption state is preserved</h2>
 <p>Admission and service are separate stages joined by a single explicit
@@ -68,8 +68,8 @@ normalised slowdown is response/bytes in ns/byte (A21).</p>
 <table>
 <tr><th>run</th><th>server_threads</th><th>waiting p50 (ms)</th>
 <th>waiting p99 (ms)</th><th>throughput (req/s)</th><th>A14 fired</th></tr>
-<tr><td>fcfs</td><td>4</td><td>0.211</td><td>1.943</td><td>8765</td><td>0</td></tr><tr><td>sjf</td><td>4</td><td>0.103</td><td>3.940</td><td>8026</td><td>0</td></tr><tr><td>rr</td><td>4</td><td>0.044</td><td>0.161</td><td>8116</td><td>1100</td></tr><tr><td>drr</td><td>4</td><td>0.044</td><td>0.157</td><td>8412</td><td>0</td></tr>
-<tr><td>fcfs_st1</td><td>1</td><td>1.734</td><td>6.108</td><td>3518</td><td>0</td></tr><tr><td>rr_st1</td><td>1</td><td>0.260</td><td>0.615</td><td>3209</td><td>1120</td></tr>
+<tr><td>fcfs</td><td>4</td><td>0.149</td><td>2.596</td><td>7616</td><td>0</td></tr><tr><td>sjf</td><td>4</td><td>0.097</td><td>3.000</td><td>9448</td><td>0</td></tr><tr><td>rr</td><td>4</td><td>0.049</td><td>0.175</td><td>8066</td><td>1100</td></tr><tr><td>drr</td><td>4</td><td>0.039</td><td>0.156</td><td>8603</td><td>0</td></tr>
+<tr><td>fcfs_st1</td><td>1</td><td>1.968</td><td>6.192</td><td>3298</td><td>0</td></tr><tr><td>rr_st1</td><td>1</td><td>0.299</td><td>0.753</td><td>2776</td><td>1120</td></tr>
 </table>
 <div class="row">
 <img src="waiting_by_policy.png" width="440">
@@ -78,11 +78,11 @@ normalised slowdown is response/bytes in ns/byte (A21).</p>
 <h3>Normalised slowdown, ns/byte (reference config)</h3>
 <table>
 <tr><th>policy (median)</th><th>small</th><th>medium</th><th>large</th><th>longline</th></tr>
-<tr><td>FCFS</td><td>274.01</td><td>18.55</td><td>8.36</td><td>2.32</td></tr><tr><td>SJF</td><td>137.46</td><td>14.89</td><td>11.25</td><td>7.66</td></tr><tr><td>RR</td><td>117.04</td><td>16.84</td><td>14.50</td><td>5.46</td></tr><tr><td>DRR</td><td>114.14</td><td>15.67</td><td>14.49</td><td>6.54</td></tr>
+<tr><td>FCFS</td><td>243.73</td><td>17.02</td><td>9.36</td><td>1.98</td></tr><tr><td>SJF</td><td>126.14</td><td>13.28</td><td>10.20</td><td>5.92</td></tr><tr><td>RR</td><td>121.54</td><td>17.30</td><td>13.56</td><td>5.39</td></tr><tr><td>DRR</td><td>110.50</td><td>15.65</td><td>11.55</td><td>5.68</td></tr>
 </table>
 <table>
 <tr><th>policy (p99)</th><th>small</th><th>medium</th><th>large</th><th>longline</th></tr>
-<tr><td>FCFS</td><td>1812.89</td><td>69.21</td><td>34.12</td><td>15.21</td></tr><tr><td>SJF</td><td>1195.92</td><td>63.95</td><td>36.62</td><td>39.91</td></tr><tr><td>RR</td><td>254.37</td><td>40.14</td><td>34.73</td><td>17.85</td></tr><tr><td>DRR</td><td>249.98</td><td>41.06</td><td>33.24</td><td>14.44</td></tr>
+<tr><td>FCFS</td><td>2960.67</td><td>130.37</td><td>55.28</td><td>17.49</td></tr><tr><td>SJF</td><td>990.86</td><td>53.58</td><td>30.24</td><td>36.84</td></tr><tr><td>RR</td><td>263.07</td><td>42.24</td><td>36.98</td><td>16.15</td></tr><tr><td>DRR</td><td>287.56</td><td>39.12</td><td>30.68</td><td>16.18</td></tr>
 </table>
 <img src="slowdown_by_class.png" width="470">
 
@@ -90,21 +90,21 @@ normalised slowdown is response/bytes in ns/byte (A21).</p>
 <table>
 <tr><th>class</th><th>RR forfeited (B)</th><th>DRR forfeited (B)</th></tr>
 <tr><td>small</td><td>0</td><td>0</td></tr>
-<tr><td>medium</td><td>27745</td><td>0</td></tr>
-<tr><td>large</td><td>131565</td><td>0</td></tr>
+<tr><td>medium</td><td>27830</td><td>0</td></tr>
+<tr><td>large</td><td>130327</td><td>0</td></tr>
 <tr><td>longline</td><td>0</td><td>0</td></tr>
 </table>
 <p>A14 fired <b>1100</b> times under RR and <b>0</b>
-under DRR. Longline median slowdown: RR 5.46,
-DRR 6.54 ns/byte.</p>
+under DRR. Longline median slowdown: RR 5.39,
+DRR 5.68 ns/byte.</p>
 <img src="forfeited_rr_vs_drr.png" width="400">
 <p><b>Why a file receives less than its full allowance under RR.</b> RR's quantum
 is <code>Q</code> bytes but the transmission unit is a whole line, and a file's
 lines rarely tile <code>Q</code> exactly. Whenever the next whole line will not
 fit in what remains of <code>Q</code>, the round ends and that tail of the
 allowance is discarded (A13). Over a large transfer this compounds — RR forfeits
-<b>131565 B</b> across the large short-line files and
-<b>27745 B</b> across the medium ones — so on average each round
+<b>130327 B</b> across the large short-line files and
+<b>27830 B</b> across the medium ones — so on average each round
 delivers fewer than <code>Q</code> bytes. <b>What DRR recovers.</b> The deficit
 counter carries that discarded tail into the next round, so DRR forfeits
 <b>0 B</b> everywhere: the allowance is conserved and large files finish in
@@ -115,32 +115,32 @@ lets the deficit grow to cover it. But they pay differently — RR sends the lon
 line <i>immediately</i>, whereas DRR must bounce the request through the queue
 for <code>&lceil;L/Q&rceil;</code> rounds first. That extra queue latency is
 exactly why the longline class is <i>slower</i> under DRR
-(6.54) than under RR
-(5.46 ns/byte). So A14 buys low latency for
+(5.68) than under RR
+(5.39 ns/byte). So A14 buys low latency for
 oversized lines at no forfeiture cost; the deficit buys zero forfeiture on
 ordinary files at the cost of latency on oversized ones.</p>
 
 <h2>5. Trade-offs: who each policy penalises</h2>
 <p>The slowdown table reads cleanly. <b>FCFS</b> punishes the small files:
-median 274.01 and p99
-1813 ns/byte, far above every other policy, because
+median 243.73 and p99
+2961 ns/byte, far above every other policy, because
 a 1 KB request that lands behind a 150 KB one waits out the whole transfer
 (head-of-line blocking) — while its own large files are cheap
-(8.36). <b>SJF</b> helps small files (median
-137.46) by serving them first, but at the tail it
+(9.36). <b>SJF</b> helps small files (median
+126.14) by serving them first, but at the tail it
 <i>starves large requests</i> (A11): with GETs and PUTs of every size arriving
 continuously, a large transfer is repeatedly overtaken, and its longline p99
-slowdown (39.91) and overall waiting p99
-(3.94 ms) are the worst of the four. No aging is
+slowdown (36.84) and overall waiting p99
+(3.00 ms) are the worst of the four. No aging is
 applied, so this is by design. <b>RR and DRR</b> spread service across all
 in-flight requests: they give the lowest waiting p99
-(0.161 / 0.157 ms)
-and tame the small-file tail (RR small p99 254 vs
-FCFS 1813), at a modest throughput cost from the
+(0.175 / 0.156 ms)
+and tame the small-file tail (RR small p99 263 vs
+FCFS 2961), at a modest throughput cost from the
 extra round-trips through the scheduler. The <code>server_threads = 1</code> runs
 confirm the effect is scheduling, not parallelism: with a single worker RR still
-holds a far tighter waiting tail (0.62 ms)
-than FCFS (6.11 ms). In short: FCFS is
+holds a far tighter waiting tail (0.75 ms)
+than FCFS (6.19 ms). In short: FCFS is
 simplest but penalises small requests; SJF favours small requests and starves
 large ones; RR is fair but forfeits allowance; DRR is fair and conserves
 allowance, trading a little latency on oversized lines.</p>

@@ -12,7 +12,7 @@ code { font-family:'Liberation Mono',monospace; font-size:9pt; }
 </style></head><body>
 
 <h1>Assignment 2, Part B — Load Balancer</h1>
-<p class="sub">Entry numbers: __________________ &nbsp;&nbsp; Names: __________________</p>
+<p class="sub">mcs252096 &mdash; Chaudhari Pratik &nbsp;&nbsp;·&nbsp;&nbsp; csy257616 &mdash; Deepak Singh</p>
 
 <h2>1. Design: proxy, algorithms, health checks</h2>
 <p>The LB is a concurrent, transparent, one-request-per-connection proxy. A pool
@@ -52,7 +52,7 @@ client is never left hanging.</p>
 <h2>2. Per-backend distribution (B13)</h2>
 <table>
 <tr><th>algorithm</th><th>b0 (slow)</th><th>b1</th><th>b2</th><th>b3</th><th>spread (pp)</th></tr>
-<tr><td>least-inflight</td><td>21.6%</td><td>25.3%</td><td>26.0%</td><td>27.1%</td><td>5.49</td></tr><tr><td>least-depth</td><td>16.7%</td><td>50.0%</td><td>16.6%</td><td>16.7%</td><td>33.36</td></tr><tr><td>round-robin</td><td>25.0%</td><td>25.0%</td><td>25.0%</td><td>25.0%</td><td>0.0</td></tr>
+<tr><td>least-inflight</td><td>22.8%</td><td>24.4%</td><td>26.0%</td><td>26.8%</td><td>3.97</td></tr><tr><td>least-depth</td><td>21.1%</td><td>22.1%</td><td>34.7%</td><td>22.1%</td><td>13.55</td></tr><tr><td>round-robin</td><td>25.0%</td><td>25.0%</td><td>25.0%</td><td>25.0%</td><td>0.0</td></tr>
 </table>
 <img src="distribution.png" width="470">
 <p>Four identical backends would give every algorithm the same near-uniform split;
@@ -61,11 +61,11 @@ counts exactly evenly (25% each) but is blind to the difference — the slow
 backend gets a full share and becomes the latency bottleneck.
 <b>least-inflight</b> reads real-time load: requests sent to the slow backend
 linger in flight, so its in-flight count stays high and the LB steers away — it
-received only 21.6% while the three fast backends took ~25–27% (spread
-5.49 pp). This is the balanced, slow-aware result.</p>
+received only 22.8% while the three fast backends took ~25–27% (spread
+3.97 pp). This is the balanced, slow-aware result.</p>
 <p><b>The probe-cadence pathology.</b> <b>least-depth</b> is the most uneven
-(spread 33.36 pp): backend 1 absorbed
-50.0% of all requests. The reason is exactly what B13 asks about —
+(spread 13.55 pp): backend 2 absorbed
+34.7% of all requests. The reason is exactly what B13 asks about —
 <i>behaviour between probes</i>. On loopback a backend drains its queue in
 microseconds, so at the once-a-second probe instants every queue depth is
 essentially zero (average reported depths were all in the 0–0.7 range). Whichever
@@ -81,15 +81,15 @@ not reliably spare the slow backend.</p>
 <p>With the LB running under load (least-inflight), backend 2 was
 <code>kill -9</code>ed, then restarted a few seconds later.</p>
 <ul>
-<li><b>Detection:</b> 959 ms (0.96 health
+<li><b>Detection:</b> 961 ms (0.96 health
 intervals) — the next probe after the kill failed and the backend was dropped
 from rotation, as expected for a 1000 ms interval.</li>
-<li><b>Failed requests:</b> 771. These are requests the LB dispatched
+<li><b>Failed requests:</b> 710. These are requests the LB dispatched
 to the dead backend during the detection window: the connection was refused
 before any response byte, so the client received <code>ERR</code> (B6). Once the
 probe marked the backend down, no further requests were routed to it and failures
 stopped.</li>
-<li><b>Re-entry:</b> 970 ms (0.97 health
+<li><b>Re-entry:</b> 967 ms (0.97 health
 intervals) after restart — the first successful probe returned it to service
 (B10). The restarted server rebinds immediately thanks to
 <code>SO_REUSEADDR</code>.</li>

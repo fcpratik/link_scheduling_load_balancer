@@ -70,7 +70,7 @@ code {{ font-family:'Liberation Mono',monospace; font-size:9pt; }}
 </style></head><body>
 
 <h1>Assignment 2, Part B — Load Balancer</h1>
-<p class="sub">Entry numbers: __________________ &nbsp;&nbsp; Names: __________________</p>
+<p class="sub">mcs252096 &mdash; Chaudhari Pratik &nbsp;&nbsp;·&nbsp;&nbsp; csy257616 &mdash; Deepak Singh</p>
 
 <h2>1. Design: proxy, algorithms, health checks</h2>
 <p>The LB is a concurrent, transparent, one-request-per-connection proxy. A pool
